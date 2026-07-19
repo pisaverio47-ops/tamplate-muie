@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {
   "name": "tamplete",
   "version": "1.0.0",
@@ -7,3 +8,14 @@
     "start": "node server.js"
   }
 }
+=======
+{
+  "name": "tamplete",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}
+>>>>>>> 3a36c3d (Primeiro commit do site romântico)
