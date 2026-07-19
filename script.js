@@ -265,6 +265,14 @@ let slides = [];
 let currentIndex = 0;
 let autoAdvanceTimer = null;
 
+function buildAssetUrl(filename) {
+  const pathname = window.location.pathname.endsWith('/')
+    ? window.location.pathname
+    : window.location.pathname.replace(/\/index\.html$/i, '/');
+  const basePath = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  return new URL(`./fotos/${filename}`, `${window.location.origin}${basePath}`).href;
+}
+
 function renderSlider(files) {
   slides = [...files].sort((a, b) => {
     const na = Number(a.match(/\d+/)?.[0] || 0);
@@ -289,8 +297,7 @@ function renderSlide() {
   if (!slides.length || !sliderImage || !sliderCaption) return;
 
   const slide = slides[currentIndex];
-  const assetUrl = new URL(`fotos/${slide.file}`, window.location.href);
-  sliderImage.src = assetUrl.href;
+  sliderImage.src = buildAssetUrl(slide.file);
   sliderImage.alt = `Momento ${currentIndex + 1}`;
   sliderCaption.textContent = slide.caption;
   updateDots();
@@ -335,8 +342,7 @@ if (sliderImage && sliderCaption) {
   sliderImage.addEventListener('click', () => {
     const slide = slides[currentIndex];
     if (slide) {
-      const assetUrl = new URL(`fotos/${slide.file}`, window.location.href);
-      openPhotoModal(assetUrl.href, slide.caption);
+      openPhotoModal(buildAssetUrl(slide.file), slide.caption);
     }
   });
 }
@@ -405,22 +411,39 @@ function updateCountdown() {
   const diff = targetDate - now;
 
   if (diff <= 0) {
-    document.getElementById('countdown').innerHTML = '<div class="box"><div class="value">00</div><div class="label">meses</div></div><div class="box"><div class="value">00</div><div class="label">dias</div></div>';
+    document.getElementById('countdown').innerHTML = `
+      <div class="box"><div class="value">00</div><div class="label">meses</div></div>
+      <div class="box"><div class="value">00</div><div class="label">dias</div></div>
+      <div class="box"><div class="value">00</div><div class="label">horas</div></div>
+      <div class="box"><div class="value">00</div><div class="label">min</div></div>
+      <div class="box"><div class="value">00</div><div class="label">seg</div></div>
+    `;
     return;
   }
 
-  const months = Math.floor((diff / (1000 * 60 * 60 * 24 * 30.44)) % 12);
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const nowDateOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetDateOnly = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+  const dayMs = 1000 * 60 * 60 * 24;
+
+  let months = (targetDateOnly.getFullYear() - nowDateOnly.getFullYear()) * 12 + (targetDateOnly.getMonth() - nowDateOnly.getMonth());
+  let afterMonths = new Date(nowDateOnly.getFullYear(), nowDateOnly.getMonth() + months, nowDateOnly.getDate());
+
+  while (afterMonths > targetDateOnly) {
+    months -= 1;
+    afterMonths = new Date(nowDateOnly.getFullYear(), nowDateOnly.getMonth() + months, nowDateOnly.getDate());
+  }
+
+  const days = Math.max(0, Math.floor((targetDateOnly - afterMonths) / dayMs));
   const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
   const minutes = Math.floor((diff / (1000 * 60)) % 60);
   const seconds = Math.floor((diff / 1000) % 60);
 
   document.getElementById('countdown').innerHTML = `
-    <div class="box"><div class="value">${months}</div><div class="label">meses</div></div>
-    <div class="box"><div class="value">${days}</div><div class="label">dias</div></div>
-    <div class="box"><div class="value">${hours}</div><div class="label">hrs</div></div>
-    <div class="box"><div class="value">${minutes}</div><div class="label">min</div></div>
-    <div class="box"><div class="value">${seconds}</div><div class="label">seg</div></div>
+    <div class="box"><div class="value">${String(months).padStart(2, '0')}</div><div class="label">meses</div></div>
+    <div class="box"><div class="value">${String(days).padStart(2, '0')}</div><div class="label">dias</div></div>
+    <div class="box"><div class="value">${String(hours).padStart(2, '0')}</div><div class="label">horas</div></div>
+    <div class="box"><div class="value">${String(minutes).padStart(2, '0')}</div><div class="label">min</div></div>
+    <div class="box"><div class="value">${String(seconds).padStart(2, '0')}</div><div class="label">seg</div></div>
   `;
 }
 
